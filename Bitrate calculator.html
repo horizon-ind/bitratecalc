@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bitrate calculator</title>
+<meta name="claude:search" content="An MP4 bitrate calculator. Enter a target file size, length, resolution, frame rate and audio bitrate to get the video bitrate to render at. Dark glassy design.">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#000;color:#f5f5f7;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;display:flex;flex-direction:column;align-items:center;padding:32px 16px}
+#glow{position:fixed;width:480px;height:480px;margin:-240px;left:50%;top:20%;border-radius:50%;background:radial-gradient(#ffffff14,transparent 65%);pointer-events:none}
+h1{font-size:28px;font-weight:600;letter-spacing:-.02em;margin:0 0 20px}
+main{position:relative;width:100%;max-width:820px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+section{background:#ffffff0f;border:1px solid #ffffff1c;border-radius:22px;padding:20px;backdrop-filter:blur(30px);min-width:0}
+label{display:block;color:#a1a1a6;font-size:13px;margin-bottom:12px}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+input,select,button{font:inherit;color:#f5f5f7;background:#ffffff12;border:1px solid #ffffff1c;border-radius:12px;padding:9px 12px;width:100%;margin-top:4px}
+option{background:#1c1c1e}
+button{cursor:pointer}button:hover{background:#f5f5f7;color:#000}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+output{display:block;font-size:56px;font-weight:600;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+.digit{display:inline-grid;perspective:300px}
+.digit span{grid-area:1/1;backface-visibility:hidden}
+p{margin:8px 0;color:#a1a1a6}#verdict{color:#a1a1a6;font-size:13px}
+pre{white-space:pre-wrap;word-break:break-all;background:#0008;border-radius:12px;padding:12px;font-size:12px}
+nav{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-width:820px;margin-bottom:16px}
+nav button{width:auto;margin:0;border-radius:99px;padding:7px 16px}
+nav button[aria-pressed=true]{background:#f5f5f7;color:#000}
+#clear{width:auto;margin-top:16px;padding:10px 40px;border-radius:99px}
+button:disabled{opacity:.4;pointer-events:none}
+#stats{border-top:1px solid #ffffff1c;margin-top:16px;padding-top:16px}
+#bar{height:8px;border-radius:99px;overflow:hidden}
+#vbar{display:block;height:100%;background:#f5f5f7}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+dt{color:#a1a1a6;font-size:13px}dd{margin:0;font-size:17px;font-weight:600}
+dt b{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+.pick{position:relative;display:flex;align-items:center;gap:12px;padding:10px;border:1px solid #ffffff1c;border-radius:16px;background:#ffffff0a;cursor:pointer}
+.pick strong{flex:none;color:#000;background:#f5f5f7;border-radius:10px;padding:7px 14px}
+.pick span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.pick:focus-within{outline:2px solid #fff}
+.dd{position:relative}
+.dd>button{display:flex;justify-content:space-between;text-align:left}
+.dd>button::after{content:'▾';opacity:.6}
+.dd>div{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 6px);padding:6px;background:#1c1c1ef7;border:1px solid #ffffff2b;border-radius:16px;box-shadow:0 16px 40px #000c}
+.dd>div[hidden]{display:none}
+.dd>div button{display:block;text-align:left;border:0;background:none;margin:0}
+.dd>div button:hover,.dd>div button:focus-visible{background:#ffffff1f;color:#fff}
+.dd>div button[aria-pressed=true]::after{content:'✓';float:right}
+section:first-child{position:relative;z-index:2}
+button,input,select,.pick{transition:background-color .25s,color .25s,border-color .25s,transform .2s,opacity .25s}
+button:hover{transform:translateY(-1px)}
+button:active{transform:scale(.97)}
+.dd>div{animation:drop .22s ease-out;transform-origin:top}
+@keyframes drop{from{opacity:0;transform:translateY(-6px) scale(.97);filter:blur(4px)}}
+.dd>button::after{transition:transform .25s}
+.dd>button[aria-expanded=true]::after{transform:rotate(180deg)}
+#vbar{transition:width .5s cubic-bezier(.2,.8,.2,1)}
+#bar{transition:background-color .4s}
+#glow{transition:left .35s ease-out,top .35s ease-out}
+main,nav,h1{animation:enter .5s ease-out backwards}
+@keyframes enter{from{opacity:0;filter:blur(8px)}}
+@media (prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
+#alt,#verdict,#lead,dd{width:fit-content;max-width:100%}
+#verdict{min-height:4.5em}
+main>section:last-child{container-type:inline-size}
+#kbps{white-space:nowrap;font-size:min(56px,12.5cqi);height:62px;line-height:62px}
+#alt{min-height:1.5em}
+footer{margin-top:24px;color:#6e6e73;font-size:12px}
+</style></head><body>
+<div id="glow"></div>
+<h1>Bitrate calculator</h1>
+<nav aria-label="Resolution and frame rate presets"></nav>
+<main>
+<section>
+<label class="pick"><input type="file" id="file" accept="video/*"><strong>Choose video</strong><span id="fname">Fills in length and resolution. Stays on your device.</span></label>
+<div class="row"><label>Target size<input type="number" id="size" placeholder="Optional" min="0" step="any"></label>
+<label>Unit<select id="unit"><option value="1048576">MB</option><option value="1073741824">GB</option></select></label></div>
+<div class="row"><label>Hours<input type="number" id="h" value="0" min="0"></label><label>Minutes<input type="number" id="m" value="2" min="0"></label><label>Seconds<input type="number" id="s" value="0" min="0" step="any"></label></div>
+<div class="row"><label>Width<input type="number" id="w" value="1920" min="1"></label><label>Height<input type="number" id="ht" value="1080" min="1"></label></div>
+<div class="row"><label>Frame rate (fps)<input type="number" id="fps" value="60" min="1" step="any"></label>
+<label>Audio<select id="audio"><option value="0">No audio</option><option value="96">96 kbps</option><option value="128" selected>128 kbps</option><option value="192">192 kbps</option><option value="320">320 kbps</option></select></label></div>
+<label>Codec<select id="codec"><option value="libx264,1">H.264</option><option value="libx265,1.5">H.265 (HEVC)</option><option value="libsvtav1,1.8">AV1</option></select></label>
+</section>
+<section>
+<p id="lead">Render your video at</p>
+<output id="kbps"></output>
+<script>
+let shown='';
+function flip(text){
+  if(text===shown)return;
+  const out=document.getElementById('kbps'),old=shown;shown=text;
+  const still=!old||matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const part=c=>{const s=document.createElement('span');s.textContent=c;return s};
+  out.replaceChildren(...[...text].map((c,k)=>{
+    const el=part('');el.className='digit';el.setAttribute('aria-hidden','true');
+    const was=old[old.length-text.length+k]||'',next=part(c);el.append(next);
+    if(!still&&was!==c){
+      const prev=part(was);el.append(prev);
+      prev.animate([{transform:'rotateX(0)',opacity:1},{transform:'rotateX(90deg)',opacity:0}],{duration:180,easing:'ease-in',fill:'forwards'}).onfinish=()=>prev.remove();
+      next.animate([{transform:'rotateX(-90deg)',opacity:0},{transform:'rotateX(0)',opacity:1}],{duration:260,delay:150,easing:'ease-out',fill:'backwards'});
+    }
+    return el;
+  }));
+  if(text!=='—')out.append(' kbps');
+  out.getAnimations().forEach(a=>a.cancel());
+  if(text!=='—'&&!matchMedia('(prefers-reduced-motion:reduce)').matches)out.animate([{textShadow:'0 0 0 #fff0'},{textShadow:'0 0 10px #fff7',offset:.3},{textShadow:'0 0 0 #fff0'}],{duration:900,delay:400,easing:'ease-out'});
+  out.setAttribute('aria-label',text==='—'?'No bitrate yet':text+' kbps');
+}
+</script>
+<p id="alt"></p>
+<p id="verdict" aria-live="polite"></p>
+<button id="copy">Copy bitrate</button>
+<div id="stats">
+<div id="bar"><i id="vbar"></i></div>
+<dl><div><dt><b style="background:#f5f5f7"></b>Video stream</dt><dd id="vsize"></dd></div><div><dt><b style="background:#6e6e73"></b>Audio stream</dt><dd id="asize"></dd></div><div><dt>Hourly rate</dt><dd id="hour"></dd></div><div><dt>Estimated file size</dt><dd id="bin"></dd></div></dl>
+</div>
+<p>Leaves 1.5% spare for the MP4 container. MB is counted as Windows does (1 MB = 1,048,576 bytes). Encoders can miss the target slightly, so use two-pass if your editor has it.</p>
+</section>
+</main>
+<button type="button" id="clear">Clear all</button>
+<footer>made by horii</footer>
+<script>
+const $=id=>document.getElementById(id), n=id=>Math.max(0,parseFloat($(id).value)||0);
+let video=0;
+function calc(){
+  const secs=n('h')*3600+n('m')*60+n('s'), w=n('w'), h=n('ht'), fps=n('fps'), audio=+$('audio').value;
+  const [enc,eff]=$('codec').value.split(',');
+  const total=secs?n('size')*+$('unit').value*8*.985/secs/1000:0;
+  const auto=$('size').value==='';
+  video=Math.max(0,Math.floor(auto?.1/eff*w*h*fps/1000:total-audio));
+  const ok=video>0&&w&&h&&fps;
+  $('lead').textContent=auto?'Suggested bitrate for good quality':'Render your video at';
+  $('copy').disabled=!ok;
+  flip(ok?video.toLocaleString('en-US'):'—');
+  $('alt').textContent=ok?(video/1000).toFixed(2)+' Mbps video, '+audio+' kbps audio':'';
+  let msg='Enter a size and length that leave room for video, plus a resolution and frame rate.';
+  if(ok){
+    const bpp=video*1000*+eff/(w*h*fps);
+    msg=bpp>=.1?'Quality should look good at these settings.':bpp>=.05?'Quality should be fair. Fast motion may look blocky.':'Quality will likely be poor.';
+    if(bpp<.05){
+      const fit=[1440,1080,720,480,360].find(p=>p<Math.min(w,h)&&bpp*(Math.min(w,h)/p)**2>=.05);
+      msg+=fit?' Try '+fit+'p.':' Try a lower resolution or frame rate, or a bigger file.';
+    }
+  }
+  if(auto)msg=!ok?'Enter a resolution and frame rate to get a suggestion.':secs?'Estimated file size: '+((video+audio)*1000*secs/8/.985/1048576).toFixed(1)+' MB':'Add a video length to see the estimated file size.';
+  if(!auto&&ok)msg+=' Estimated file size: '+((video+audio)*1000*secs/8/.985/1048576).toFixed(1)+' MB';
+  $('verdict').textContent=msg;
+  const has=ok&&secs>0, vb=video*125*secs, ab=audio*125*secs, file=(vb+ab)/.985;
+  const size=b=>b>=1e9?(b/1e9).toFixed(2)+' GB':(b/1e6).toFixed(1)+' MB';
+  $('vsize').textContent=has?size(vb):'—';
+  $('asize').textContent=has?size(ab):'—';
+  $('hour').textContent=ok?((video+audio)*125*3600/.985/1e9).toFixed(2)+' GB/hr':'—';
+  $('bin').textContent=has?(file>=1073741824?(file/1073741824).toFixed(2)+' GB':(file/1048576).toFixed(1)+' MB'):'—';
+  $('vbar').style.width=has?vb/(vb+ab)*100+'%':'0';
+  $('bar').style.background=has&&ab?'#6e6e73':'#ffffff1c';
+}
+const presets=[['4K',3840,2160],['2K',2560,1440],['1080p',1920,1080],['720p',1280,720]].flatMap(([name,w,h])=>[60,30].map(f=>[name+' '+f+'fps',w,h,f]));
+const buttons=presets.map(([name,w,h,f])=>{
+  const b=document.createElement('button');b.type='button';b.textContent=name;
+  b.onclick=()=>{$('w').value=w;$('ht').value=h;$('fps').value=f;calc();mark()};
+  document.querySelector('nav').append(b);return b;
+});
+function mark(){buttons.forEach((b,i)=>{const [,w,h,f]=presets[i];b.setAttribute('aria-pressed',n('w')===w&&n('ht')===h&&n('fps')===f)})}
+addEventListener('input',()=>{calc();mark()});
+$('file').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;$('fname').textContent=f.name;
+  const v=document.createElement('video');v.preload='metadata';
+  v.onloadedmetadata=()=>{const d=v.duration;$('h').value=Math.floor(d/3600);$('m').value=Math.floor(d%3600/60);$('s').value=+(d%60).toFixed(2);$('w').value=v.videoWidth;$('ht').value=v.videoHeight;URL.revokeObjectURL(v.src);calc();mark()};
+  v.onerror=()=>$('verdict').textContent='This browser can’t read that video. Type the details in instead.';
+  v.src=URL.createObjectURL(f);
+};
+$('copy').onclick=async()=>{
+  try{await navigator.clipboard.writeText(video);$('copy').textContent='Copied'}catch{$('copy').textContent='Couldn’t copy, select the number above'}
+  setTimeout(()=>$('copy').textContent='Copy bitrate',1500);
+};
+addEventListener('pointermove',e=>{$('glow').style.left=e.clientX+'px';$('glow').style.top=e.clientY+'px'});
+$('clear').onclick=()=>{
+  ['file','size','h','m','s','w','ht','fps'].forEach(id=>$(id).value='');
+  $('unit').selectedIndex=0;$('audio').value='128';$('codec').selectedIndex=0;$('fname').textContent='Fills in length and resolution. Stays on your device.';syncs.forEach(f=>f());calc();mark();
+};
+const syncs=[...document.querySelectorAll('select')].map(sel=>{
+  const box=document.createElement('div'),btn=document.createElement('button'),list=document.createElement('div');
+  box.className='dd';btn.type='button';list.hidden=true;btn.setAttribute('aria-expanded','false');
+  const name=sel.closest('label').firstChild.textContent.trim();
+  const open=v=>{list.hidden=!v;btn.setAttribute('aria-expanded',v)};
+  const sync=()=>{btn.textContent=sel.selectedOptions[0].text;btn.setAttribute('aria-label',name+': '+btn.textContent);[...list.children].forEach((o,i)=>o.setAttribute('aria-pressed',i===sel.selectedIndex))};
+  [...sel.options].forEach((o,i)=>{const b=document.createElement('button');b.type='button';b.textContent=o.text;
+    b.onclick=e=>{e.preventDefault();sel.selectedIndex=i;sync();open(false);btn.focus();calc();mark()};list.append(b)});
+  btn.onclick=e=>{e.preventDefault();open(list.hidden)};
+  box.onkeydown=e=>{if(e.key==='Escape'){open(false);btn.focus()}};
+  box.addEventListener('focusout',e=>{if(!box.contains(e.relatedTarget))open(false)});
+  addEventListener('pointerdown',e=>{if(!box.contains(e.target))open(false)});
+  box.append(btn,list);sel.hidden=true;sel.after(box);sync();return sync;
+});
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+document.querySelectorAll('#alt,#verdict,#lead,dd,#fname').forEach(el=>{
+  let last=el.textContent;
+  new MutationObserver(()=>{
+    if(el.textContent===last)return;last=el.textContent;
+    if(!calm.matches){const g='linear-gradient(90deg,#000 34%,#0006 50%,transparent 64%)';el.animate([{maskImage:g,maskSize:'300% 100%',maskPosition:'100% 0',webkitMaskImage:g,webkitMaskSize:'300% 100%',webkitMaskPosition:'100% 0'},{maskImage:g,maskSize:'300% 100%',maskPosition:'0 0',webkitMaskImage:g,webkitMaskSize:'300% 100%',webkitMaskPosition:'0 0'}],{duration:700,easing:'ease-out'})}
+  }).observe(el,{childList:true});
+});
+calc();mark();
+</script>
+</body></html>
