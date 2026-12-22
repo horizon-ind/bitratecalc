@@ -66,6 +66,24 @@ main>section:last-child{container-type:inline-size}
 #kbps{white-space:nowrap;font-size:min(56px,12.5cqi);height:62px;line-height:62px}
 #alt{min-height:1.5em}
 footer{margin-top:24px;color:#6e6e73;font-size:12px}
+main{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
+.row>label{display:flex;flex-direction:column;justify-content:flex-end}
+@media (max-width:600px){
+  body{padding:20px 12px}
+  h1{font-size:24px;margin-bottom:14px}
+  nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%}
+  nav button{width:100%;padding:6px 2px;font-size:12px;border-radius:14px}
+  section{padding:14px;border-radius:18px}
+  .row{gap:6px}
+  input,select,button{font-size:16px;min-height:44px}
+  .pick{flex-wrap:wrap;gap:6px}
+  #clear{width:100%}
+}
+@media (hover:none){
+  #glow{display:none}
+  button:hover:not([aria-pressed=true]){background:#ffffff12;color:#f5f5f7;transform:none}
+  button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+}
 </style></head><body>
 <div id="glow"></div>
 <h1>Bitrate calculator</h1>
