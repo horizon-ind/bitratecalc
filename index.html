@@ -29,7 +29,7 @@ nav button[aria-pressed=true]{background:#f5f5f7;color:#000}
 button:disabled{opacity:.4;pointer-events:none}
 #stats{border-top:1px solid #ffffff1c;margin-top:16px;padding-top:16px}
 #bar{height:8px;border-radius:99px;overflow:hidden}
-#vbar{display:block;height:100%;background:#f5f5f7}
+#vbar{display:block;height:100%;background:#c7c7cc}
 dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
 dt{color:#a1a1a6;font-size:13px}dd{margin:0;font-size:17px;font-weight:600}
 dt b{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
@@ -56,12 +56,11 @@ button:active{transform:scale(.97)}
 .dd>button[aria-expanded=true]::after{transform:rotate(180deg)}
 #vbar{transition:width .5s cubic-bezier(.2,.8,.2,1)}
 #bar{transition:background-color .4s}
-#glow{transition:left .35s ease-out,top .35s ease-out}
 main,nav,h1{animation:enter .5s ease-out backwards}
 @keyframes enter{from{opacity:0;filter:blur(8px)}}
 @media (prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
 #alt,#verdict,#lead,dd{width:fit-content;max-width:100%}
-#verdict{min-height:4.5em}
+#verdict{min-height:1.5em}
 main>section:last-child{container-type:inline-size}
 #kbps{white-space:nowrap;font-size:min(56px,12.5cqi);height:62px;line-height:62px}
 #alt{min-height:1.5em}
@@ -84,6 +83,12 @@ main{grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr))}
   button:hover:not([aria-pressed=true]){background:#ffffff12;color:#f5f5f7;transform:none}
   button{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 }
+.check{width:18px;height:18px;margin-right:8px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;animation:pop .35s ease-out}
+.check path{stroke-dasharray:1;animation:draw .4s .1s ease-out backwards}
+@keyframes draw{from{stroke-dashoffset:1}}
+@keyframes pop{from{transform:scale(.4);opacity:0}70%{transform:scale(1.2)}}
+@media (prefers-reduced-motion:reduce){.check,.check path{animation:none}}
+.lbl{display:inline-block}
 </style></head><body>
 <div id="glow"></div>
 <h1>Bitrate calculator</h1>
@@ -121,16 +126,16 @@ function flip(text){
   }));
   if(text!=='—')out.append(' kbps');
   out.getAnimations().forEach(a=>a.cancel());
-  if(text!=='—'&&!matchMedia('(prefers-reduced-motion:reduce)').matches)out.animate([{textShadow:'0 0 0 #fff0'},{textShadow:'0 0 10px #fff7',offset:.3},{textShadow:'0 0 0 #fff0'}],{duration:900,delay:400,easing:'ease-out'});
+  if(text!=='—'&&!matchMedia('(prefers-reduced-motion:reduce)').matches)out.animate([{textShadow:'0 0 0 #fff0'},{textShadow:'0 0 8px #ffffff5f',offset:.3},{textShadow:'0 0 0 #fff0'}],{duration:1350,delay:400,easing:'ease-out'});
   out.setAttribute('aria-label',text==='—'?'No bitrate yet':text+' kbps');
 }
 </script>
 <p id="alt"></p>
 <p id="verdict" aria-live="polite"></p>
-<button id="copy">Copy bitrate</button>
+<button id="copy"><span class="lbl">Copy bitrate</span></button>
 <div id="stats">
 <div id="bar"><i id="vbar"></i></div>
-<dl><div><dt><b style="background:#f5f5f7"></b>Video stream</dt><dd id="vsize"></dd></div><div><dt><b style="background:#6e6e73"></b>Audio stream</dt><dd id="asize"></dd></div><div><dt>Hourly rate</dt><dd id="hour"></dd></div><div><dt>Estimated file size</dt><dd id="bin"></dd></div></dl>
+<dl><div><dt><b style="background:#c7c7cc"></b>Video stream</dt><dd id="vsize"></dd></div><div><dt><b style="background:#6e6e73"></b>Audio stream</dt><dd id="asize"></dd></div><div><dt>Hourly rate</dt><dd id="hour"></dd></div><div><dt>Estimated file size</dt><dd id="bin"></dd></div></dl>
 </div>
 <p>Leaves 1.5% spare for the MP4 container. MB is counted as Windows does (1 MB = 1,048,576 bytes). Encoders can miss the target slightly, so use two-pass if your editor has it.</p>
 </section>
@@ -151,17 +156,16 @@ function calc(){
   $('copy').disabled=!ok;
   flip(ok?video.toLocaleString('en-US'):'—');
   $('alt').textContent=ok?(video/1000).toFixed(2)+' Mbps video, '+audio+' kbps audio':'';
-  let msg='Enter a size and length that leave room for video, plus a resolution and frame rate.';
+  let msg='Check size, length, resolution and fps.';
   if(ok){
     const bpp=video*1000*+eff/(w*h*fps);
-    msg=bpp>=.1?'Quality should look good at these settings.':bpp>=.05?'Quality should be fair. Fast motion may look blocky.':'Quality will likely be poor.';
+    msg=bpp>=.1?'Quality should look good at these settings.':bpp>=.05?'Fair quality. Fast motion may look blocky.':'Quality will likely be poor.';
     if(bpp<.05){
       const fit=[1440,1080,720,480,360].find(p=>p<Math.min(w,h)&&bpp*(Math.min(w,h)/p)**2>=.05);
-      msg+=fit?' Try '+fit+'p.':' Try a lower resolution or frame rate, or a bigger file.';
+      msg+=fit?' Try '+fit+'p.':' Try a bigger file.';
     }
   }
-  if(auto)msg=!ok?'Enter a resolution and frame rate to get a suggestion.':secs?'Estimated file size: '+((video+audio)*1000*secs/8/.985/1048576).toFixed(1)+' MB':'Add a video length to see the estimated file size.';
-  if(!auto&&ok)msg+=' Estimated file size: '+((video+audio)*1000*secs/8/.985/1048576).toFixed(1)+' MB';
+  if(auto)msg=!ok?'Enter a resolution and frame rate.':secs?'Quality should look good at these settings.':'Add a video length for file size.';
   $('verdict').textContent=msg;
   const has=ok&&secs>0, vb=video*125*secs, ab=audio*125*secs, file=(vb+ab)/.985;
   const size=b=>b>=1e9?(b/1e9).toFixed(2)+' GB':(b/1e6).toFixed(1)+' MB';
@@ -184,12 +188,22 @@ $('file').onchange=e=>{
   const f=e.target.files[0];if(!f)return;$('fname').textContent=f.name;
   const v=document.createElement('video');v.preload='metadata';
   v.onloadedmetadata=()=>{const d=v.duration;$('h').value=Math.floor(d/3600);$('m').value=Math.floor(d%3600/60);$('s').value=+(d%60).toFixed(2);$('w').value=v.videoWidth;$('ht').value=v.videoHeight;URL.revokeObjectURL(v.src);calc();mark()};
-  v.onerror=()=>$('verdict').textContent='This browser can’t read that video. Type the details in instead.';
+  v.onerror=()=>$('verdict').textContent='Can’t read that video. Type details in.';
   v.src=URL.createObjectURL(f);
 };
 $('copy').onclick=async()=>{
-  try{await navigator.clipboard.writeText(video);$('copy').textContent='Copied'}catch{$('copy').textContent='Couldn’t copy, select the number above'}
-  setTimeout(()=>$('copy').textContent='Copy bitrate',1500);
+  try{await navigator.clipboard.writeText(video);$('copy').innerHTML='<span class="lbl"><svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" pathLength="1"/></svg>Copied</span>'}catch{$('copy').textContent='Couldn’t copy, select the number above'}
+  clearTimeout($('copy').timer);
+  $('copy').timer=setTimeout(()=>{
+    const old=$('copy').firstElementChild||$('copy'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const restore=()=>{
+      if(!old.isConnected)return;
+      $('copy').innerHTML='<span class="lbl">Copy bitrate</span>';
+      if(!still)$('copy').firstChild.animate([{opacity:0,transform:'translateY(8px)',filter:'blur(4px)'},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:250,easing:'ease-out'});
+    };
+    if(still||old===$('copy'))restore();
+    else old.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-8px)',filter:'blur(4px)'}],{duration:200,easing:'ease-in',fill:'forwards'}).onfinish=restore;
+  },1500);
 };
 addEventListener('pointermove',e=>{$('glow').style.left=e.clientX+'px';$('glow').style.top=e.clientY+'px'});
 $('clear').onclick=()=>{
@@ -216,6 +230,7 @@ document.querySelectorAll('#alt,#verdict,#lead,dd,#fname').forEach(el=>{
   new MutationObserver(()=>{
     if(el.textContent===last)return;last=el.textContent;
     if(!calm.matches){const g='linear-gradient(90deg,#000 34%,#0006 50%,transparent 64%)';el.animate([{maskImage:g,maskSize:'300% 100%',maskPosition:'100% 0',webkitMaskImage:g,webkitMaskSize:'300% 100%',webkitMaskPosition:'100% 0'},{maskImage:g,maskSize:'300% 100%',maskPosition:'0 0',webkitMaskImage:g,webkitMaskSize:'300% 100%',webkitMaskPosition:'0 0'}],{duration:700,easing:'ease-out'})}
+    if(el.id==='bin'&&el.textContent!=='—'&&!calm.matches)el.animate([{textShadow:'0 0 0 #fff0'},{textShadow:'0 0 11px #ffffffb1, 0 0 19px #ffffff5f',offset:.3},{textShadow:'0 0 0 #fff0'}],{duration:1350,delay:700,easing:'ease-out'});
   }).observe(el,{childList:true});
 });
 calc();mark();
